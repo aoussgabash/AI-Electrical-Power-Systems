@@ -73,11 +73,11 @@
 <style>
 @font-face{font-family:CertificateSans;src:url('assets/fonts/DejaVuSans.ttf') format('truetype');font-weight:400;font-style:normal}
 @font-face{font-family:CertificateSans;src:url('assets/fonts/DejaVuSans-Bold.ttf') format('truetype');font-weight:700;font-style:normal}
-@page{size:A4 landscape;margin:0}
+@page{size:297mm 210mm;margin:0}
 *{box-sizing:border-box}
 html,body{margin:0;background:#eef3f8;font-family:CertificateSans,Arial,Tahoma,sans-serif;color:#0f172a}
 body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
-.certificate{width:297mm;height:210mm;background:#fff;border:5px double #0b4f91;box-shadow:inset 0 0 0 2px #60a5fa;padding:15mm 18mm 12mm;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+.certificate{position:relative;width:297mm;height:210mm;background:#fff;border:5px double #0b4f91;box-shadow:inset 0 0 0 2px #60a5fa;padding:15mm 18mm 38mm;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
 .brand{font-size:14pt;font-weight:700;letter-spacing:4px;color:#075985}
 .title{font-size:31pt;font-weight:700;color:#083f77;line-height:1.1;margin-top:5mm}
 .title-ar{font-size:24pt;font-weight:700;color:#0b4f91;line-height:1.35;margin-top:3mm;direction:rtl;unicode-bidi:isolate}
@@ -94,7 +94,7 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
 .score{border:1px solid #34a853;background:#effcf3;color:#148436}
 .level{border:1px solid #6ea8f7;background:#f3f7ff;color:#2458b8}
 .result-ar{font-size:16pt;font-weight:700;color:#148436;direction:rtl;unicode-bidi:isolate;margin-top:3mm}
-.footer-grid{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8mm;align-items:end;margin-top:auto;padding-top:5mm}
+.footer-grid{position:absolute;left:18mm;right:18mm;bottom:12mm;width:auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8mm;align-items:end;margin:0;padding:0}
 .footer-block{font-size:10.5pt;line-height:1.45}
 .footer-block.left{text-align:left}.footer-block.center{text-align:center}.footer-block.right{text-align:right}
 .signature{font-size:15pt;font-weight:700;font-style:italic;color:#111827;margin-top:2mm}
@@ -103,7 +103,12 @@ body{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
 .print-actions{position:fixed;right:16px;bottom:16px;display:flex;gap:10px;z-index:5}
 .print-actions button{border:0;border-radius:12px;padding:12px 16px;font:700 15px Arial,sans-serif;cursor:pointer}
 .print-btn{background:#075985;color:#fff}.close-btn{background:#e2e8f0;color:#0f172a}
-@media print{body{padding:0;background:#fff}.certificate{box-shadow:none}.print-actions{display:none!important}}
+@media print{
+  html,body{width:297mm;height:210mm;min-height:0;margin:0!important;padding:0!important;background:#fff!important;overflow:hidden!important}
+  body{display:block!important}
+  .certificate{width:297mm!important;height:210mm!important;margin:0!important;transform:none!important;box-shadow:none;break-inside:avoid!important;page-break-inside:avoid!important;page-break-after:avoid!important}
+  .print-actions{display:none!important}
+}
 @media screen and (max-width:900px){body{align-items:flex-start;overflow:auto}.certificate{transform-origin:top center;transform:scale(.72);margin-bottom:-55mm}.print-actions{left:12px;right:12px;justify-content:center}}
 </style>
 </head>
@@ -164,12 +169,17 @@ window.addEventListener('load',()=>{
   }
 
   function installCertificateButton() {
-    const oldButton = document.querySelector('[data-quiz-certificate]');
-    if (!oldButton) return;
-    const replacement = oldButton.cloneNode(true);
-    replacement.textContent = '📄 Open Certificate | فتح الشهادة';
-    oldButton.replaceWith(replacement);
-    replacement.addEventListener('click', () => createPrintableCertificate(replacement));
+    const button = document.querySelector('[data-quiz-certificate]');
+    if (!button || button.dataset.printCertificateInstalled === 'true') return;
+
+    button.dataset.printCertificateInstalled = 'true';
+    button.textContent = '📄 Open Certificate | فتح الشهادة';
+
+    button.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      createPrintableCertificate(button);
+    }, true);
   }
 
   if (document.readyState === 'loading') {
