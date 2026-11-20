@@ -118,7 +118,8 @@
 
   const initMathRendering = () => {
     const formulas = [...document.querySelectorAll('.formula, .equation')]
-      .filter(element => !element.dataset.mathProcessed);
+      .filter(element => !element.dataset.mathProcessed && element.textContent.trim() &&
+        !/[\u0600-\u06ff]/u.test(element.textContent));
     if (!formulas.length) return;
 
     formulas.forEach(element => {
@@ -129,7 +130,6 @@
       element.setAttribute('dir', 'ltr');
       element.setAttribute('role', 'math');
       element.setAttribute('aria-label', original);
-      element.textContent = `\\[${formulaToTex(original)}\\]`;
     });
 
     window.MathJax = {
@@ -148,16 +148,24 @@
     script.defer = true;
     script.addEventListener('load', () => {
       const ready = window.MathJax?.startup?.promise || Promise.resolve();
-      ready.then(() => window.MathJax.typesetPromise(formulas)).then(() => {
-        formulas.forEach(element => {
-          element.dataset.mathProcessed = 'true';
-          element.classList.add('math-rendered');
-        });
+      ready.then(async () => {
+        for (const element of formulas) {
+          try {
+            const tex = formulaToTex(element.dataset.mathOriginal);
+            const result = await window.MathJax.tex2chtmlPromise(tex, { display: true });
+            if (result.querySelector('[data-mml-node="merror"], mjx-merror')) {
+              element.dataset.mathProcessed = 'failed';
+              continue;
+            }
+            element.replaceChildren(result);
+            element.dataset.mathProcessed = 'true';
+            element.classList.add('math-rendered');
+          } catch {
+            element.dataset.mathProcessed = 'failed';
+          }
+        }
       }).catch(() => {
-        formulas.forEach(element => {
-          element.textContent = element.dataset.mathOriginal || element.textContent;
-          element.dataset.mathProcessed = 'failed';
-        });
+        formulas.forEach(element => { element.dataset.mathProcessed = 'failed'; });
       });
     });
     script.addEventListener('error', () => {
